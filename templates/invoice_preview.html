@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8"/>
+    <title>Faktura {{ invoice.invoice_number|e }}</title>
+    <style>
+        :root {
+            --accent: #1f4e79;
+            --muted: #6b7280;
+            --border: #e5e7eb;
+            --bg: #ffffff;
+            --panel: #f8fafc;
+        }
+        * { box-sizing: border-box; }
+        body {
+            font-family: "Segoe UI", "Inter", Arial, sans-serif;
+            background: #f1f5f9;
+            color: #111827;
+            margin: 0;
+            padding: 32px;
+        }
+        .sheet {
+            max-width: 960px;
+            margin: 0 auto;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+            overflow: hidden;
+        }
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            padding: 32px 40px;
+            background: linear-gradient(135deg, var(--accent), #2563eb);
+            color: #fff;
+        }
+        header h1 {
+            margin: 0;
+            font-size: 28px;
+            letter-spacing: 1px;
+        }
+        header .meta {
+            text-align: right;
+            font-size: 14px;
+            line-height: 1.6;
+            opacity: 0.95;
+        }
+        .body { padding: 32px 40px; }
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+        .party {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 16px;
+        }
+        .party h3 {
+            margin: 0 0 8px 0;
+            font-size: 13px;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .party .name { font-weight: 600; font-size: 16px; margin-bottom: 4px; }
+        .party .nip { color: var(--muted); font-size: 13px; margin-bottom: 6px; }
+        .party .address { color: #374151; font-size: 13px; line-height: 1.5; }
+        table.items {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 8px;
+        }
+        table.items th, table.items td {
+            text-align: left;
+            padding: 10px 12px;
+            border-bottom: 1px solid var(--border);
+            font-size: 13px;
+            vertical-align: top;
+        }
+        table.items th {
+            background: var(--panel);
+            color: var(--muted);
+            text-transform: uppercase;
+            font-size: 11px;
+            letter-spacing: 0.4px;
+        }
+        table.items td.num, table.items th.num { text-align: right; white-space: nowrap; }
+        .totals {
+            margin-top: 20px;
+            display: flex;
+            justify-content: flex-end;
+        }
+        .totals table {
+            border-collapse: collapse;
+            min-width: 320px;
+        }
+        .totals td {
+            padding: 6px 12px;
+            font-size: 14px;
+        }
+        .totals tr.grand td {
+            font-size: 16px;
+            font-weight: 700;
+            border-top: 2px solid var(--accent);
+            color: var(--accent);
+            padding-top: 10px;
+        }
+        .payment {
+            margin-top: 24px;
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 16px;
+            font-size: 13px;
+        }
+        .payment h3 {
+            margin: 0 0 8px 0;
+            font-size: 13px;
+            text-transform: uppercase;
+            color: var(--muted);
+            letter-spacing: 0.5px;
+        }
+        .payment dl { display: grid; grid-template-columns: 180px 1fr; gap: 4px 12px; margin: 0; }
+        .payment dt { color: var(--muted); }
+        footer {
+            padding: 20px 40px;
+            border-top: 1px solid var(--border);
+            font-size: 12px;
+            color: var(--muted);
+            display: flex;
+            justify-content: space-between;
+        }
+        .badge {
+            display: inline-block;
+            padding: 2px 10px;
+            border-radius: 999px;
+            background: rgba(255,255,255,0.2);
+            border: 1px solid rgba(255,255,255,0.35);
+            font-size: 11px;
+            letter-spacing: 0.5px;
+        }
+        @media print {
+            body { background: #fff; padding: 0; }
+            .sheet { box-shadow: none; border: none; }
+        }
+    </style>
+</head>
+<body>
+<div class="sheet">
+    <header>
+        <div>
+            <div class="badge">{{ invoice.direction }}</div>
+            <h1>Faktura {{ invoice.invoice_number|e or "—" }}</h1>
+        </div>
+        <div class="meta">
+            <div><strong>Data wystawienia:</strong> {{ invoice.issue_date|e or "—" }}</div>
+            <div><strong>Data sprzedaży/dostawy:</strong> {{ invoice.sale_date|e or "—" }}</div>
+            {% if invoice.payment_due_date %}
+            <div><strong>Termin płatności:</strong> {{ invoice.payment_due_date|e }}</div>
+            {% endif %}
+            <div><strong>Waluta:</strong> {{ invoice.currency|e or "PLN" }}</div>
+        </div>
+    </header>
+    <div class="body">
+        <div class="grid-2">
+            <div class="party">
+                <h3>Sprzedawca</h3>
+                <div class="name">{{ invoice.seller.name|e or "—" }}</div>
+                <div class="nip">NIP: {{ invoice.seller.nip|e or "—" }}</div>
+                <div class="address">{{ invoice.seller.address|e }}</div>
+            </div>
+            <div class="party">
+                <h3>Nabywca</h3>
+                <div class="name">{{ invoice.buyer.name|e or "—" }}</div>
+                <div class="nip">NIP: {{ invoice.buyer.nip|e or "—" }}</div>
+                <div class="address">{{ invoice.buyer.address|e }}</div>
+            </div>
+        </div>
+
+        <table class="items">
+            <thead>
+                <tr>
+                    <th class="num">#</th>
+                    <th>Nazwa</th>
+                    <th class="num">Ilość</th>
+                    <th>J.m.</th>
+                    <th class="num">Cena netto</th>
+                    <th class="num">Netto</th>
+                    <th class="num">VAT</th>
+                    <th class="num">Kwota VAT</th>
+                    <th class="num">Brutto</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for line in invoice.lines %}
+                <tr>
+                    <td class="num">{{ line.no|e or loop.index }}</td>
+                    <td>{{ line.name|e }}</td>
+                    <td class="num">{{ line.quantity|e }}</td>
+                    <td>{{ line.unit|e }}</td>
+                    <td class="num">{{ line.unit_price_net|e }}</td>
+                    <td class="num">{{ line.net|e }}</td>
+                    <td class="num">{{ line.vat_rate|e }}</td>
+                    <td class="num">{{ line.vat_amount|e }}</td>
+                    <td class="num">{{ line.gross|e }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="9" style="color:#6b7280; text-align:center; padding:24px;">Brak pozycji w pliku XML</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <div class="totals">
+            <table>
+                <tr>
+                    <td>Netto</td>
+                    <td class="num">{{ invoice.net_amount|e or "—" }} {{ invoice.currency|e }}</td>
+                </tr>
+                <tr>
+                    <td>VAT</td>
+                    <td class="num">{{ invoice.vat_amount|e or "—" }} {{ invoice.currency|e }}</td>
+                </tr>
+                <tr class="grand">
+                    <td>Brutto</td>
+                    <td class="num">{{ invoice.gross_amount|e or "—" }} {{ invoice.currency|e }}</td>
+                </tr>
+            </table>
+        </div>
+
+        {% if invoice.payment_method or invoice.bank_account or invoice.payment_due_date %}
+        <div class="payment">
+            <h3>Płatność</h3>
+            <dl>
+                {% if invoice.payment_method %}<dt>Forma:</dt><dd>{{ invoice.payment_method|e }}</dd>{% endif %}
+                {% if invoice.payment_due_date %}<dt>Termin:</dt><dd>{{ invoice.payment_due_date|e }}</dd>{% endif %}
+                {% if invoice.bank_account %}<dt>Rachunek:</dt><dd>{{ invoice.bank_account|e }}</dd>{% endif %}
+            </dl>
+        </div>
+        {% endif %}
+    </div>
+    <footer>
+        <div>Wygenerowano z pliku KSeF XML — KSeFDownloader</div>
+        <div>{{ generated_at }}</div>
+    </footer>
+</div>
+</body>
+</html>
